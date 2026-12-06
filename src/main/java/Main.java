@@ -1,15 +1,15 @@
-import br.com.zenon.ingestor.TransactionIngestor;
-import br.com.zenon.ingestor.TransactionListRepository;
-import br.com.zenon.ingestor.TransactionMapRepository;
-import br.com.zenon.ingestor.TransactionRepository;
+import br.com.zenon.ingestor.*;
 import br.com.zenon.model.Transaction;
 
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class Main {
 
     static void main() {
 
+        final int TRANSACTION_LIMIT = 0;
         final String FILE_COMPLETE_DATA_CSV = "data/PS_20174392719_1491204439457_log.csv";
         final String FILE_BAD_DATA_CSV = "data/paysim_with_bad_data.csv";
         final String FILE_TEST_DATA_CSV = "data/paysim_test_data.csv";
@@ -28,10 +28,13 @@ public class Main {
 
 //        IO.println("----------------------------------------");
 
-        TransactionIngestor transactionIngestor = new TransactionIngestor();
-        List<Transaction> transactions = transactionIngestor.read(FILE_COMPLETE_DATA_CSV);
-//        transactions.forEach(IO::println);
-//        IO.println(transactions.size());
+//        TransactionIngestor transactionIngestor = new TransactionIngestor();
+        TransactionReport transactionReport = new TransactionReport();
+//        List<Transaction> transactions = transactionIngestor.read(FILE_COMPLETE_DATA_CSV, TRANSACTION_LIMIT);
+//        long transactionsCount = transactionReport.generateReport(FILE_COMPLETE_DATA_CSV);
+//        IO.println(transactions.toList().size());
+//        IO.println(transactionsCount);
+
 
 //        FraudAnalyzer fraudAnalyzer = new FraudAnalyzer(transactions);
 //        IO.println("Total frauds: " + fraudAnalyzer.getCountFrauds());
@@ -46,32 +49,32 @@ public class Main {
 //        IO.println("5. Fraudes por Tipo:");
 //        fraudAnalyzer.countFraudByType().forEach((key, value) -> IO.println(" - %s: %d".formatted(key, value)));
 
-        TransactionRepository transactionRepository;
-        transactionRepository = new TransactionListRepository(transactions);
-
-        long startTime = System.nanoTime();
-        Transaction transactionOrigin = transactionRepository
-                .findByOriginName("C1868032458")
-                .orElseThrow(() -> new IllegalArgumentException(
-                    "Transaction not found for origin"
-                ));
-        long endTime = System.nanoTime();
-        IO.println(transactionOrigin);
-        double totalTimeMs = (endTime - startTime) / 1_000_000.0;
-        IO.println("Tempo de busca List em ms: " + totalTimeMs);
-
-        transactionRepository = new TransactionMapRepository(transactions);
-
-        startTime = System.nanoTime();
-        transactionOrigin = transactionRepository
-                .findByOriginName("C1868032458")
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Transaction not found for origin"
-                ));
-        endTime = System.nanoTime();
-        IO.println(transactionOrigin);
-        totalTimeMs = (endTime - startTime) / 1_000_000.0;
-        IO.println("Tempo de busca Map em ms: " + totalTimeMs);
+//        TransactionRepository transactionRepository;
+//        transactionRepository = new TransactionListRepository(transactions);
+//
+//        long startTime = System.nanoTime();
+//        Transaction transactionOrigin = transactionRepository
+//                .findByOriginName("C1868032458")
+//                .orElseThrow(() -> new IllegalArgumentException(
+//                    "Transaction not found for origin"
+//                ));
+//        long endTime = System.nanoTime();
+//        IO.println(transactionOrigin);
+//        double totalTimeMs = (endTime - startTime) / 1_000_000.0;
+//        IO.println("Tempo de busca List em ms: " + totalTimeMs);
+//
+//        transactionRepository = new TransactionMapRepository(transactions);
+//
+//        startTime = System.nanoTime();
+//        transactionOrigin = transactionRepository
+//                .findByOriginName("C1868032458")
+//                .orElseThrow(() -> new IllegalArgumentException(
+//                        "Transaction not found for origin"
+//                ));
+//        endTime = System.nanoTime();
+//        IO.println(transactionOrigin);
+//        totalTimeMs = (endTime - startTime) / 1_000_000.0;
+//        IO.println("Tempo de busca Map em ms: " + totalTimeMs);
 
 
 

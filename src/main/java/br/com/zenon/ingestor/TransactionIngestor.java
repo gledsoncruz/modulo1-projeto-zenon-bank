@@ -10,26 +10,35 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public class TransactionIngestor {
 
-    public static final int TRANSACTION_LIMIT = 100_000;
 
-    public List<Transaction> read(String filename) {
+
+    public List<Transaction> read(String filename, int limit) {
         Path path = Paths.get(filename);
         try {
             List<String> lines = Files.readAllLines(path);
-            return lines.stream()
-                    .skip(1)
-                    .limit(TRANSACTION_LIMIT)
-                    .map(this::getTransaction)
-                    .filter(Optional::isPresent)
-                    .map(Optional::get)
-                    .toList();
+            return getTransactionList(lines, limit);
 
         } catch (Exception e) {
             throw new RuntimeException("Erro ao ler o arquivo " + filename, e);
         }
+    }
+
+    private List<Transaction> getTransactionList(List<String> lines, int limit) {
+        Stream<String> stream = lines.stream()
+                .skip(1);
+
+        if (limit > 0) {
+            stream = stream.limit(limit);
+        }
+
+        return stream
+                .map(this::getTransaction)
+                .flatMap(Optional::stream)
+                .toList();
     }
 
     private Optional<Transaction> getTransaction(String line) {
