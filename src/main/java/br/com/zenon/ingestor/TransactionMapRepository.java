@@ -22,6 +22,11 @@ public class TransactionMapRepository implements TransactionRepository {
     }
 
     @Override
+    public void save(Transaction transaction) {
+        this.transactionByOriginName.putIfAbsent(transaction.origin().name(), transaction); //putIfAbsent só adiciona se não existir para evitar sobrescrita da chave
+    }
+
+    @Override
     public Optional<Transaction> findByOriginName(String name) {
         return Optional.ofNullable(transactionByOriginName.get(name));
     }

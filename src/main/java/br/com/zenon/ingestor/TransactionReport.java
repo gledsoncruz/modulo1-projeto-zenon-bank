@@ -22,12 +22,10 @@ public class TransactionReport {
             return getTransactionList(lines, 0)
                     .reduce(
                             new Statistics(0,0,BigDecimal.ZERO),//executa somente na primeira vez
-                            (Statistics acc, ReportTransaction rt) -> {
-                                return new Statistics(
-                                        acc.totalTransactions + 1,
-                                        acc.totalFrauds + (rt.isFraud ? 1 : 0),
-                                        acc.totalAmount.add(rt.ammount));
-                            }, (Statistics s1, Statistics s2) -> s1
+                            (Statistics acc, ReportTransaction rt) -> new Statistics(
+                                    acc.totalTransactions + 1,
+                                    acc.totalFrauds + (rt.isFraud ? 1 : 0),
+                                    acc.totalAmount.add(rt.ammount)), (Statistics s1, Statistics s2) -> s1
                     );
 //            return new Statistics(totalTransactions, totalFrauds, BigDecimal.ZERO);
 
