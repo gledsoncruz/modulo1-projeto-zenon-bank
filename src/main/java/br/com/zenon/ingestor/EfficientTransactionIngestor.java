@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -21,10 +22,11 @@ import static br.com.zenon.util.Constantes.LINE_BATCH_SIZE;
 
 public class EfficientTransactionIngestor {
 
+    private final Semaphore dbPermits = new Semaphore(10);
 
     public void readAsBatchStream(String filename, int limit, Consumer<List<Transaction>> batchConsumer) {
         Path path = Paths.get(filename);
-        try (ExecutorService executorService = Executors.newFixedThreadPool(10);
+        try (ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor();
              Stream<String> lines = Files.lines(path)) {
 
             Iterator<String> iterator = lines.iterator();
@@ -37,7 +39,13 @@ public class EfficientTransactionIngestor {
                 lineBatch.add(line);
                 final List<String> currentLineBatch = List.copyOf(lineBatch);
                 if (lineBatch.size() >= LINE_BATCH_SIZE) {
-                    executorService.submit(() -> executeBatch(currentLineBatch, batchConsumer));
+                    executorService.submit(() -> {
+                        try {
+                            executeBatch(currentLineBatch, batchConsumer);
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    });
                     lineBatch.clear();
                 }
                 //count++;
@@ -60,7 +68,17 @@ public class EfficientTransactionIngestor {
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .toList();
-        batchConsumer.accept(transactionsBatch);
+        try {
+            dbPermits.acquire();
+            try {
+                batchConsumer.accept(transactionsBatch);
+            } finally {
+                dbPermits.release();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+//            throw new RuntimeException(e);
+        }
     }
 
 
