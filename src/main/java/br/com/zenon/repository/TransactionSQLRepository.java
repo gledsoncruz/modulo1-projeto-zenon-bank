@@ -5,12 +5,74 @@ import br.com.zenon.ingestor.TransactionRepository;
 import br.com.zenon.model.Transaction;
 import br.com.zenon.model.TransactionCustomer;
 import br.com.zenon.model.TransactionTypeEnum;
+import br.com.zenon.util.Constantes;
 
 import java.math.BigDecimal;
 import java.sql.*;
+import java.util.List;
 import java.util.Optional;
+import java.util.logging.Logger;
 
 public class TransactionSQLRepository implements TransactionRepository {
+
+    public void saveAll(List<Transaction> transactions) {
+
+        Logger logger = Logger.getLogger(TransactionSQLRepository.class.getName());
+
+        String sql = """
+                INSERT INTO zenon_frauds.transactions (step, `type`, amount, name_orig, old_balance_org, new_balance_orig,
+                name_dest, old_balance_dest, new_balance_dest, is_fraud, is_flagged_fraud)
+                VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                """;
+        try (Connection connection = ConnectionFactory.getConnection()) {
+            connection.setAutoCommit(false);
+            int count = 0;
+            try (PreparedStatement ps = connection.prepareStatement(sql)) {
+                for (Transaction transaction : transactions) {
+                    ps.setInt(1, transaction.step());
+                    ps.setString(2, transaction.type().name());
+                    ps.setBigDecimal(3, transaction.amount());
+                    ps.setString(4, transaction.origin().name());
+                    ps.setBigDecimal(5, transaction.origin().oldBalance());
+                    ps.setBigDecimal(6, transaction.origin().newBalance());
+                    ps.setString(7, transaction.recipient().name());
+                    ps.setBigDecimal(8, transaction.recipient().oldBalance());
+                    ps.setBigDecimal(9, transaction.recipient().newBalance());
+                    ps.setBoolean(10, transaction.isFraud());
+                    ps.setBoolean(11, transaction.isFlaggedFraud());
+
+                    //                    logger.info("Salvanco transação: " + transaction.step());
+
+                    //                    ps.execute();
+                    ps.addBatch();
+                    count++;
+
+                    if (count % Constantes.JDBC_BATCH_SIZE == 0) {
+                        ps.executeBatch();
+                        connection.commit();
+                    }
+
+                }
+                ps.executeBatch();
+                connection.commit();
+                connection.setAutoCommit(true);
+
+            } catch (SQLException e) {
+                try {
+                    connection.rollback();
+                } catch (SQLException ex) {
+                    throw new RuntimeException("Erro ao executar rollback", ex);
+                }
+                throw new RuntimeException("Erro ao salvar transaction", e);
+            }
+
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro na conexão com o banco de dados", e);
+        }
+
+
+    }
 
     @Override
     public void save(Transaction transaction) {
